@@ -96,4 +96,7 @@ def list_events(category: str | None, days: int, limit: int) -> list[Event]:
 def get_event(event_id: str) -> Event:
     if not event_id.replace("_", "").isalnum():
         raise AfterpassError(f"{event_id!r} is not an EONET id (they look like EONET_12346)")
-    return parse_event(_get(f"{EONET}/{event_id}"))
+    try:
+        return parse_event(_get(f"{EONET}/{event_id}"))
+    except AfterpassError as error:
+        raise AfterpassError(f"{error}; check the id with 'afterpass events'") from error

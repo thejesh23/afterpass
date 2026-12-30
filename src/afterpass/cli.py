@@ -127,6 +127,10 @@ async def _report(args: argparse.Namespace) -> None:
         )
     before, after = scenes.split(found, event.date, args.settle)
     print(f"Found {len(found)} scenes: {len(before)} before, {len(after)} after settling.")
+    if not found:
+        raise AfterpassError(
+            "no scenes of this place at all; HLS covers land and coasts, from 2013 on"
+        )
     now = datetime.now(UTC)
     for side, group in (("before", before), ("after", after)):
         if not group:
