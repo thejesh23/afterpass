@@ -47,7 +47,7 @@ Each report is a folder with three files:
 3. Scenes in the first 3 days after the event are left out, because fires are
    often still burning (`--settle`).
 4. The least cloudy scene wins. Ties go to the one nearest the event.
-5. [GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api),
+5. [GIBS](https://nasa-gibs.github.io/gibs-api-docs/),
    NASA's image service, gives the pictures. Scenes that are mostly empty there are skipped.
 
 ## Limits
