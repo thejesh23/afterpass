@@ -77,7 +77,9 @@ def _parser() -> argparse.ArgumentParser:
         default=3,
         help="ignore scenes in the first N days after the event (3)",
     )
-    make.add_argument("--width", type=_between(2, 100, float), default=20, help="picture width in km (20)")
+    make.add_argument(
+        "--width", type=_between(2, 100, float), default=20, help="picture width in km (20)"
+    )
     make.add_argument("--choices", type=_between(1, 6), default=3, help="pictures per side (3)")
     make.add_argument("--out", type=Path, help="folder to write (afterpass-<event>)")
     make.add_argument("--server", default=DEFAULT_URL, help="Earthdata MCP server address")

@@ -60,7 +60,8 @@ def fake_server(area, pages, status="success"):
     tail = "sort_key: str, limit: int, fields: list[str], cursor: str | None = None"
     space = {"answer": answer, "Any": Any}
     exec(
-        f"def get_granules({head}, {area}: str, {tail}) -> dict[str, Any]:\n    return answer(locals())",
+        f"def get_granules({head}, {area}: str, {tail}) -> dict[str, Any]:\n"
+        "    return answer(locals())",
         space,
     )
     server.tool()(space["get_granules"])
@@ -262,6 +263,14 @@ def test_report_folder(tmp_path):
     compile(script, "download.py", "exec")
     assert script.count("https://x/a.B04.tif") == 2
     assert json.loads((tmp_path / "evidence.json").read_text("utf-8"))["calls"] == calls
+
+
+@pytest.mark.parametrize(
+    ("day", "hour", "text"),
+    [(8, 0, "2.0 days before"), (9, 23, "60 minutes before"), (11, 0, "24.0 hours after")],
+)
+def test_gap_is_never_rounded_to_nothing(day, hour, text):
+    assert report._gap(scene(day, hour=hour), EVENT) == text
 
 
 # The command line.

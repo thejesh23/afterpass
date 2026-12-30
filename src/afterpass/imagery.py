@@ -94,7 +94,7 @@ def pictures(
         for first in range(0, len(ranked), wanted):
             batch = ranked[first : first + wanted]
             jpegs = pool.map(lambda scene: fetch(scene, area), batch)
-            found += [(s, jpeg) for s, jpeg in zip(batch, jpegs) if jpeg is not None]
+            found += [(s, jpeg) for s, jpeg in zip(batch, jpegs, strict=True) if jpeg is not None]
             if len(found) >= wanted:
                 break
     return found[:wanted]

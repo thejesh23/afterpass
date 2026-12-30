@@ -22,9 +22,12 @@ def _cloud(scene: Scene) -> str:
 
 
 def _gap(scene: Scene, event: Event) -> str:
-    days = (scene.time - event.date).total_seconds() / 86400
-    side = "before" if days < 0 else "after"
-    return f"{abs(days):.1f} days {side}"
+    seconds = (scene.time - event.date).total_seconds()
+    side = "before" if seconds < 0 else "after"
+    for unit, size in (("days", 86400), ("hours", 3600)):
+        if abs(seconds) >= 2 * size:
+            return f"{abs(seconds) / size:.1f} {unit} {side}"
+    return f"{abs(seconds) / 60:.0f} minutes {side}"
 
 
 def _thumbs(pictures: list[Picture], side: str, event: Event) -> str:
