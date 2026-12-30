@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import io
 import math
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 from PIL import Image
@@ -16,6 +18,10 @@ SIZE = 800
 KM_PER_DEGREE = 111.32
 # Above this share of empty pixels the pass did not really cover the place.
 MAX_EMPTY = 0.2
+# GIBS now and then answers a good request with an internal error (11 of 32 tries
+# on 2026-12-30). Asking again works.
+TRIES = 6
+PAUSE_SECONDS = 0.5
 
 
 def box(lat: float, lon: float, width_km: float) -> tuple[float, float, float, float]:
@@ -61,14 +67,22 @@ def fetch(scene: Scene, area: tuple[float, float, float, float]) -> bytes | None
         "TRANSPARENT": "TRUE",
         "TIME": f"{scene.time:%Y-%m-%d}",
     }
-    try:
-        response = httpx.get(GIBS, params=params, timeout=90)
-    except httpx.HTTPError as error:
-        raise AfterpassError(f"cannot reach GIBS: {error!r}") from error
-    kind = response.headers.get("content-type", "")
-    if response.status_code != 200 or not kind.startswith("image/png"):
-        raise AfterpassError(f"GIBS answered HTTP {response.status_code} ({kind or 'no type'})")
-    return to_jpeg(response.content)
+    problem = ""
+    for attempt in range(TRIES):
+        if attempt:
+            time.sleep(PAUSE_SECONDS * attempt)
+        try:
+            response = httpx.get(GIBS, params=params, timeout=60)
+        except httpx.HTTPError as error:
+            problem = f"cannot reach GIBS: {error!r}"
+            continue
+        kind = response.headers.get("content-type", "")
+        if response.status_code == 200 and kind.startswith("image/png"):
+            return to_jpeg(response.content)
+        problem = f"GIBS answered HTTP {response.status_code} ({kind or 'no type'})"
+        if 400 <= response.status_code < 500:
+            break
+    raise AfterpassError(f"{problem} for {scene.name}; try again in a minute")
 
 
 def pictures(
@@ -76,9 +90,11 @@ def pictures(
 ) -> list[tuple[Scene, bytes]]:
     """The best ``wanted`` scenes that have a usable picture."""
     found: list[tuple[Scene, bytes]] = []
-    for scene in ranked:
-        if len(found) == wanted:
-            break
-        if (jpeg := fetch(scene, area)) is not None:
-            found.append((scene, jpeg))
-    return found
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for first in range(0, len(ranked), wanted):
+            batch = ranked[first : first + wanted]
+            jpegs = pool.map(lambda scene: fetch(scene, area), batch)
+            found += [(s, jpeg) for s, jpeg in zip(batch, jpegs) if jpeg is not None]
+            if len(found) >= wanted:
+                break
+    return found[:wanted]

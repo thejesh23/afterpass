@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title: before and after</title>
+<style>
+:root { --ink: #1c211f; --soft: #5d6662; --line: #d5dad7; --paper: #f7f8f7; --mark: #b8401a; }
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #e8ebe9; --soft: #9da6a1; --line: #39403c; --paper: #151817; --mark: #f08055; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 1160px; margin: 0 auto; padding: 32px 20px 56px; }
+h1 { font-size: clamp(1.5rem, 3.6vw, 2.3rem); line-height: 1.15; margin: 0 0 8px; text-wrap: balance; }
+h2 { font-size: 1.05rem; margin: 40px 0 8px; }
+p { margin: 0 0 8px; max-width: 70ch; }
+a { color: var(--mark); }
+.soft, small { color: var(--soft); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 24px; margin-top: 24px; }
+.compare { position: relative; aspect-ratio: 1; overflow: hidden; background: #000; --cut: 50%; }
+.compare img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#img-after { clip-path: inset(0 0 0 var(--cut)); }
+.edge { position: absolute; inset: 0 auto 0 var(--cut); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
+.compare input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.compare:focus-within { outline: 3px solid var(--mark); outline-offset: 3px; }
+.tag { position: absolute; top: 12px; padding: 3px 9px; background: rgb(0 0 0 / .72); color: #fff; font-size: .875rem; pointer-events: none; }
+#tag-before { left: 12px; } #tag-after { right: 12px; }
+fieldset { border: 0; margin: 0 0 20px; padding: 0; }
+legend { font-weight: 600; padding: 0 0 6px; }
+.thumb { display: flex; gap: 10px; width: 100%; padding: 6px; margin-bottom: 6px; border: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.thumb[aria-pressed=true] { border-color: var(--mark); box-shadow: inset 0 0 0 1px var(--mark); }
+.thumb:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+.thumb img { width: 64px; height: 64px; flex: none; }
+.thumb b, .thumb small { display: block; line-height: 1.35; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr.shown td:first-child { font-weight: 700; color: var(--mark); }
+@media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+<h1>$title</h1>
+<p class="soft">$category · dated $date · $place$link</p>
+<div class="layout">
+  <div>
+    <div class="compare" id="compare">
+      <img id="img-before" alt="Satellite picture before the event">
+      <img id="img-after" alt="Satellite picture after the event">
+      <div class="edge"></div>
+      <span class="tag" id="tag-before"></span><span class="tag" id="tag-after"></span>
+      <input type="range" id="slider" min="0" max="100" value="50" aria-label="Move the line between before and after">
+    </div>
+    <p class="soft" style="margin-top:8px">Drag across the picture to compare. It is $width km wide, with north at the top.</p>
+  </div>
+  <div>
+    <fieldset><legend>Before</legend>$before</fieldset>
+    <fieldset><legend>After</legend>$after</fieldset>
+  </div>
+</div>
+
+<h2>What this does and does not show</h2>
+<p>The pictures are natural colour. A difference between them can come from the event, but also from season, sunlight, smoke, haze or the change of satellite. Nothing here measures damage.</p>
+<p>Cloud figures are for the whole satellite tile, about 110 km across, so a tile with little cloud can still be cloudy here. If the first choice is, pick another on the right.</p>
+<p>The event date is the first one listed by its source, which can differ from when the event really began.</p>
+
+<h2>Every scene found ($count)</h2>
+<p class="soft">Times are UTC. The scenes offered above are marked.</p>
+<div class="scroll"><table>
+<thead><tr><th>Taken</th><th>From the event</th><th>Satellite</th><th>Tile cloud</th><th>Scene</th></tr></thead>
+<tbody>
+$rows
+</tbody></table></div>
+
+<h2>Data sources</h2>
+<ul>$citations</ul>
+<p class="soft">Scenes were found through NASA's Earthdata MCP server and pictures come from NASA GIBS. Every search and its answer is in evidence.json, and download.py fetches the full-resolution files. Made with afterpass on $made. Not a NASA product.</p>
+</main>
+<script>
+const compare = document.getElementById("compare");
+document.getElementById("slider").addEventListener("input", (e) => compare.style.setProperty("--cut", e.target.value + "%"));
+function choose(button) {
+  const side = button.dataset.side;
+  document.getElementById("img-" + side).src = button.querySelector("img").src;
+  document.getElementById("tag-" + side).textContent = (side === "before" ? "Before: " : "After: ") + button.dataset.label;
+  document.querySelectorAll('.thumb[data-side="' + side + '"]').forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+}
+document.querySelectorAll(".thumb").forEach((b) => b.addEventListener("click", () => choose(b)));
+document.querySelectorAll('.thumb[aria-pressed="true"]').forEach(choose);
+</script>
+</body>
+</html>
